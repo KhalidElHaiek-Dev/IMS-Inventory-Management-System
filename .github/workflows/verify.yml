@@ -1,0 +1,69 @@
+name: Verify InventoryMVC
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Verify patched shared runtimes
+        shell: bash
+        run: |
+          set -euo pipefail
+          dotnet --list-runtimes | awk '
+            ($1 == "Microsoft.AspNetCore.App" || $1 == "Microsoft.NETCore.App") && $2 ~ /^10\.0\.[0-9]+$/ {
+              split($2, version, ".")
+              if (version[3] >= 16) patched[$1] = 1
+            }
+            END { exit !(patched["Microsoft.AspNetCore.App"] && patched["Microsoft.NETCore.App"]) }'
+      - name: Restore with vulnerability auditing enforced
+        run: dotnet restore InventoryMVC/InventoryMVC.slnx -p:NuGetAudit=true -p:NuGetAuditMode=all -p:NuGetAuditLevel=low -p:WarningsAsErrors=NU1900%3BNU1901%3BNU1902%3BNU1903%3BNU1904%3BNU1905
+      - name: Build Release
+        run: dotnet build InventoryMVC/InventoryMVC.slnx -c Release --no-restore
+      - name: Start disposable SQL Server
+        shell: bash
+        run: |
+          set -euo pipefail
+          export MSSQL_SA_PASSWORD="Ci9!$(openssl rand -hex 20)"
+          echo "::add-mask::$MSSQL_SA_PASSWORD"
+          docker run --detach --name inventory-ci-sql \
+            --env ACCEPT_EULA=Y --env MSSQL_SA_PASSWORD \
+            --publish 127.0.0.1:1433:1433 mcr.microsoft.com/mssql/server:2022-latest
+          for attempt in {1..60}; do
+            if docker exec -e SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" inventory-ci-sql \
+              /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b -Q 'SELECT 1' >/dev/null 2>&1; then
+              printf 'INVENTORYMVC_TEST_SQLSERVER=Server=127.0.0.1,1433;Database=master;User ID=sa;Password=%s;Encrypt=True;TrustServerCertificate=True\n' \
+                "$MSSQL_SA_PASSWORD" >> "$GITHUB_ENV"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo 'Disposable SQL Server did not become ready.' >&2
+          exit 1
+      - name: Run all 84 tests
+        run: dotnet test InventoryMVC/InventoryMVC.slnx -c Release --no-build --no-restore --logger 'trx;LogFileName=release.trx' --results-directory TestResults
+      - name: Require 84 passes and zero skips
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from xml.etree import ElementTree
+
+          counters = ElementTree.parse('TestResults/release.trx').find('.//{*}Counters')
+          expected = {'total': 84, 'executed': 84, 'passed': 84, 'failed': 0, 'notExecuted': 0}
+          if counters is None or any(int(counters.attrib[key]) != count for key, count in expected.items()):
+              raise SystemExit(f'Expected {expected}; got {None if counters is None else counters.attrib}')
+          PY
+      - name: Remove disposable SQL Server
+        if: always()
+        run: docker rm -f inventory-ci-sql 2>/dev/null || true

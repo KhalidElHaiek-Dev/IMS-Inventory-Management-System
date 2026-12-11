@@ -1,0 +1,30 @@
+﻿@model InventoryMVC.ViewModels.AddCategoryViewModel
+@{
+    ViewData["Title"] = "Add category";
+}
+
+<div class="entry-form">
+    <p class="workspace-kicker">Catalog</p>
+    <h1>@ViewData["Title"]</h1>
+
+
+    <form asp-controller="Category" asp-action="AddCategory" method="post">
+         <div class="mb-2">
+            <label asp-for="CategoryName" class="form-label">Name *</label>
+            <input type="text" asp-for="CategoryName" class="form-control"/>
+            <span asp-validation-for="CategoryName"></span>
+         </div>
+
+        <div class="mb-2">
+            <label asp-for="CategoryId" class="form-label">Parent category</label>
+            <select class="form-control" asp-for="CategoryId" asp-items="Model.CategoryList">
+                <option value="">--Select Category--</option>
+            </select>
+        </div>
+
+        <div class="entry-actions">
+            <button type="submit" class="btn btn-primary">Save</button>
+        <a class="btn btn-outline-secondary" href="/Category/Index">Cancel</a>
+        </div>
+     </form>
+</div>

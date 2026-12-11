@@ -1,0 +1,87 @@
+﻿
+@model InventoryMVC.ViewModels.DashboardViewModel
+@using System.Globalization
+@{
+    ViewData["Title"] = "Inventory dashboard";
+    var scale = Math.Max(3m, Math.Ceiling(Model.Movement.Max(d => Math.Max(d.Purchased, d.Sold)) / 3) * 3);
+    var metrics = new[] {
+        ("Products", Model.Products.ToString("N0"), "Catalog records", "box-seam"),
+        ("Units on hand", Model.OnHand.ToString("N2"), "Current stock balances", "archive"),
+        ("Purchased units", Model.Movement.Sum(d => d.Purchased).ToString("N2"), "By purchase date", "box-arrow-in-down"),
+        ("Sold units", Model.Movement.Sum(d => d.Sold).ToString("N2"), "By selling date", "box-arrow-up")
+    };
+}
+<header class="workspace-heading">
+    <div>
+        <p class="workspace-kicker">Operations overview</p>
+        <h1>Inventory dashboard</h1>
+        <p class="text-secondary mb-0">Movement for @Model.Movement[0].Day.ToString("MMM d") through @Model.Movement[^1].Day.ToString("MMM d, yyyy") (UTC).</p>
+    </div>
+    <a asp-controller="Purchase" asp-action="AddPurchase" class="btn btn-primary"><i class="bi bi-plus-lg" aria-hidden="true"></i> Record purchase</a>
+</header>
+<div class="dashboard-metrics">
+    @foreach (var (label, value, description, icon) in metrics)
+    {
+        <article class="workspace-card">
+            <div class="metric-label"><i class="bi bi-@icon" aria-hidden="true"></i> @label</div>
+            <strong class="metric-value">@value</strong><small class="text-secondary">@description</small>
+        </article>
+    }
+</div>
+<div class="dashboard-grid">
+    <section class="workspace-card">
+        <h2>Recorded movement</h2>
+        <p class="text-secondary small mb-2">Units per day</p>
+        <div class="movement-chart" aria-hidden="true">
+            <div class="chart-axis"><span>@scale.ToString("0.##")</span><span>@((scale * 2 / 3).ToString("0.##"))</span><span>@((scale / 3).ToString("0.##"))</span><span>0</span></div>
+            <div class="chart-plot">
+                @foreach (var day in Model.Movement)
+                {
+                    <div class="chart-day">
+                        <div class="chart-bar" style="height:@((day.Purchased / scale * 100).ToString("0.##", CultureInfo.InvariantCulture))%"></div>
+                        <div class="chart-bar sale" style="height:@((day.Sold / scale * 100).ToString("0.##", CultureInfo.InvariantCulture))%"></div>
+                        <span>@day.Day.ToString("d MMM")</span>
+                    </div>
+                }
+            </div>
+        </div>
+        <p class="chart-legend"><span class="transaction-badge">Purchase</span> <span class="transaction-badge sale">Sale</span></p>
+        <details><summary>View movement data</summary>
+            <table class="table table-sm"><thead><tr><th>Date</th><th class="text-end">Purchased</th><th class="text-end">Sold</th></tr></thead><tbody>
+                @foreach (var day in Model.Movement)
+                {
+                    <tr><td>@day.Day.ToString("d MMM")</td><td class="text-end">@day.Purchased.ToString("N2")</td><td class="text-end">@day.Sold.ToString("N2")</td></tr>
+                }
+            </tbody></table>
+        </details>
+    </section>
+    <section class="workspace-card quick-actions">
+        <h2>Quick actions</h2>
+        <a asp-controller="Sale" asp-action="AddSale"><i class="bi bi-box-arrow-up" aria-hidden="true"></i> Record a sale</a>
+        <a asp-controller="Product" asp-action="Index"><i class="bi bi-box-seam" aria-hidden="true"></i> Browse products</a>
+        <a asp-controller="Stock" asp-action="Index"><i class="bi bi-archive" aria-hidden="true"></i> Check stock</a>
+    </section>
+</div>
+<section class="workspace-card">
+    <h2>Recent transactions</h2>
+    @if (Model.Recent.Count == 0)
+    {
+        <p class="text-secondary mb-0">No purchases or sales have been recorded.</p>
+    }
+    else
+    {
+        <div class="table-responsive" tabindex="0" role="region" aria-label="Recent transactions">
+            <table class="table table-hover mb-0">
+                <thead><tr><th>Date</th><th>Type</th><th>Product</th><th class="text-end">Units</th></tr></thead>
+                <tbody>
+                    @foreach (var entry in Model.Recent)
+                    {
+                        <tr><td>@entry.Date.ToString("d MMM yyyy")</td>
+                            <td><a class="transaction-badge @(entry.IsPurchase ? "" : "sale")" asp-controller="@(entry.IsPurchase ? "Purchase" : "Sale")" asp-action="Index">@(entry.IsPurchase ? "Purchase" : "Sale")</a></td>
+                            <td>@(entry.Product ?? "Product unavailable") @if (entry.IsProductArchived) { <span class="badge text-bg-secondary">Archived</span> }</td><td class="text-end">@entry.Quantity.ToString("N2")</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

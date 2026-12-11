@@ -1,0 +1,92 @@
+﻿@model InventoryMVC.ViewModels.SupplierDisplayViewModel
+@{
+    ViewData["Title"] = "Suppliers";
+}
+<section class="registry">
+    <header class="workspace-heading registry-heading">
+        <div>
+            <p class="workspace-kicker">Catalog</p>
+            <h1>@ViewData["Title"]</h1>
+        </div>
+        <a href="/Supplier/AddSupplier" class="btn btn-primary">Add supplier</a>
+    </header>
+
+        <form method="get" class="d-flex gap-2 mb-2">
+            <input type="hidden" name="limit" value="@Model?.Limit" />
+            <input type="search" name="sTerm" aria-label="Search by supplier name" placeholder="Search by supplier name" value="@Model?.STerm" class="form-control" />
+
+            <div class="filter-actions">
+                <button class="btn btn-primary" type="submit">Search</button>
+                <a class="btn btn-outline-secondary" href="/Supplier/Index">Clear</a>
+            </div>
+        </form>
+    @if (Model != null && Model.Suppliers.Count() > 0)
+    {
+
+
+        <div class="table-responsive register-wide" role="region" aria-label="Supplier records" tabindex="0">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Supplier name</th>
+                    <th>Contact person</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>City</th>
+                    <th>State</th>
+                    <th>Country</th>
+                    <th>Tax number</th>
+                    <th class="text-end">Payment terms (Days)</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                @foreach (var supplier in Model.Suppliers)
+                {
+                    <tr>
+                        <td>@supplier.SupplierName</td>
+                        <td>@supplier.ContactPerson</td>
+                        <td>@supplier.Email</td>
+                        <td>@supplier.Phone</td>
+                        <td>@supplier.City</td>
+                        <td>@supplier.State</td>
+                        <td>@supplier.Country</td>
+                        <td>@supplier.TaxNumber</td>
+                        <td class="text-end">@supplier.PaymentTerms</td>
+                        <td>
+                            <span class="badge @(supplier.IsActive ? "bg-success" : "bg-secondary")">
+                                @(supplier.IsActive ? "Active" : "Inactive")
+                            </span>
+                        </td>
+                        <td>
+                            <a class="btn btn-outline-primary btn-sm" href="/Supplier/UpdateSupplier?id=@supplier.Id">Edit</a>
+                            <form asp-controller="Supplier" asp-action="DeleteSupplier" asp-route-id="@supplier.Id" method="post" class="d-inline" onsubmit="return window.confirm('Archive this record? It will be removed from the register.')">
+                                <button type="submit" class="btn btn-outline-danger btn-sm">Archive</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        </div>
+
+        <partial name="_Pagination" model="Model" />
+
+    }
+    else
+    {
+        <div class="registry-empty">
+            @if (Context.Request.Query.ContainsKey("sTerm") || Context.Request.Query.ContainsKey("startDate") || Context.Request.Query.ContainsKey("endDate"))
+            {
+                <h2>No matching records</h2><p>Adjust the search or clear the filters.</p>
+                <a class="btn btn-outline-secondary" href="/Supplier/Index">Clear filters</a>
+            }
+            else
+            {
+                <h2>No records yet</h2><p class="text-secondary">Records will appear here when available.</p>
+            }
+        </div>
+    }
+</section>

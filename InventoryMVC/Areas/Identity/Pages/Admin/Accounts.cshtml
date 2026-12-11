@@ -1,0 +1,67 @@
+@page
+@model InventoryMVC.Areas.Identity.Pages.Admin.AccountsModel
+@{
+    ViewData["Title"] = "Account management";
+}
+
+<h1>Account management</h1>
+<p class="text-muted">Create accounts and transfer recovery links through a secure out-of-band channel.</p>
+
+@if (!string.IsNullOrEmpty(Model.RecoveryLink))
+{
+    <div class="alert alert-warning" role="alert">
+        <strong>Copy this one-time recovery link now.</strong>
+        It is not stored or shown again.
+        <input class="form-control mt-2" readonly value="@Model.RecoveryLink" aria-label="Recovery link" />
+    </div>
+}
+
+<div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+<form method="post" asp-page-handler="Create" class="row g-3 mb-4">
+    <div class="col-md-6">
+        <label asp-for="Create.Email" class="form-label"></label>
+        <input asp-for="Create.Email" class="form-control" autocomplete="off" />
+        <span asp-validation-for="Create.Email" class="text-danger"></span>
+    </div>
+    <div class="col-md-3">
+        <label asp-for="Create.Role" class="form-label"></label>
+        <select asp-for="Create.Role" asp-items="Model.RoleOptions" class="form-select"></select>
+    </div>
+    <div class="col-md-3 d-flex align-items-end">
+        <button type="submit" class="btn btn-primary">Create account</button>
+    </div>
+</form>
+
+<div class="table-responsive" role="region" aria-label="Account records" tabindex="0">
+<table class="table table-hover align-middle">
+    <thead><tr><th>Email</th><th>Role</th><th>Actions</th></tr></thead>
+    <tbody>
+    @foreach (var account in Model.Accounts)
+    {
+        <tr>
+            <td>@account.Email</td>
+            <td>
+                <form method="post" asp-page-handler="Role" class="d-flex gap-2">
+                    <input type="hidden" name="userId" value="@account.Id" />
+                    <select name="role" class="form-select form-select-sm" aria-label="Role for @account.Email">
+                        @foreach (var role in Model.AvailableRoles)
+                        {
+                            <option value="@role" selected="@(role == account.Role)">@role</option>
+                        }
+                    </select>
+                    <button type="submit" class="btn btn-sm btn-outline-primary">Save role</button>
+                </form>
+            </td>
+            <td>
+                <form method="post" asp-page-handler="Recovery">
+                    <input type="hidden" name="userId" value="@account.Id" />
+                    <button type="submit" class="btn btn-sm btn-outline-secondary">Issue recovery link</button>
+                </form>
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>
+</div>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

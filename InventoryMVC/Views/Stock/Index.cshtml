@@ -1,0 +1,66 @@
+﻿@model InventoryMVC.ViewModels.StockDisplayViewModel
+@{
+    ViewData["Title"] = "Stock";
+}
+<section class="registry">
+    <p class="workspace-kicker">Operations</p>
+    <h1>Stock</h1>
+    @* <a href="/Stock/AddProduct" class="btn btn-primary mb-3">undefined</a> *@
+
+        <form method="get" class="d-flex gap-2 mb-2">
+            <input type="hidden" name="limit" value="@Model?.Limit" />
+            <input type="search" name="sTerm" aria-label="Search by product name" placeholder="Search by product name" value="@Model?.STerm" class="form-control" />
+
+            <div class="filter-actions">
+                <button class="btn btn-primary" type="submit">Search</button>
+                <a class="btn btn-outline-secondary" href="/Stock/Index">Clear</a>
+            </div>
+        </form>
+    @if (Model != null && Model.Stocks.Count() > 0)
+    {
+
+
+        <div class="table-responsive" role="region" aria-label="Stock records" tabindex="0">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th class="text-end">Quantity</th>
+                    @* <th>Actions</th> *@
+                </tr>
+            </thead>
+
+            <tbody>
+                @foreach (var product in Model.Stocks)
+                {
+                    <tr>
+                        <td>@product.ProductName @if (product.IsProductArchived) { <span class="badge text-bg-secondary">Archived</span> }</td>
+                        <td class="text-end">@product.Quantity</td>
+                        @* <td>
+                            <a class="btn btn-outline-primary btn-sm" href="/Stock/UpdateProduct?id=@product.Id">Edit</a>
+                            <a class="btn btn-danger" onclick="return window.confirm('Archive this record? It will be removed from the register.')" href="/Stock/DeleteProduct?id=@product.Id">Delete</a>
+                        </td> *@
+                    </tr>
+                }
+            </tbody>
+        </table>
+        </div>
+
+        <partial name="_Pagination" model="Model" />
+
+    }
+    else
+    {
+        <div class="registry-empty">
+            @if (Context.Request.Query.ContainsKey("sTerm") || Context.Request.Query.ContainsKey("startDate") || Context.Request.Query.ContainsKey("endDate"))
+            {
+                <h2>No matching records</h2><p>Adjust the search or clear the filters.</p>
+                <a class="btn btn-outline-secondary" href="/Stock/Index">Clear filters</a>
+            }
+            else
+            {
+                <h2>No records yet</h2><p class="text-secondary">Records will appear here when available.</p>
+            }
+        </div>
+    }
+</section>

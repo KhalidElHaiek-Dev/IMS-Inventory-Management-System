@@ -1,0 +1,71 @@
+﻿@model InventoryMVC.ViewModels.CateogoryDisplayViewModel
+@{
+    ViewData["Title"] = "Categories";
+}
+<section class="registry">
+    <header class="workspace-heading registry-heading">
+        <div>
+            <p class="workspace-kicker">Catalog</p>
+            <h1>@ViewData["Title"]</h1>
+        </div>
+        <a href="/Category/AddCategory" class="btn btn-primary">Add category</a>
+    </header>
+
+@if (Model != null && Model.Categories.Count() > 0)
+{
+    <form method="get" class="d-flex gap-2 mb-2">
+        <input type="hidden" name="limit" value="@Model?.Limit" />
+        <input type="search" name="sTerm" aria-label="Search by category name" placeholder="Search by category name" value="@Model?.STerm" class="form-control" />
+
+        <div class="filter-actions">
+                <button class="btn btn-primary" type="submit">Search</button>
+                <a class="btn btn-outline-secondary" href="/Category/Index">Clear</a>
+            </div>
+    </form>
+
+    <div class="table-responsive" role="region" aria-label="Category records" tabindex="0">
+        <table class="table table-hover align-middle">
+        <thead>
+            <tr>
+                <th>Category name</th>
+                <th>Parent category</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            @foreach (var category in Model.Categories)
+            {
+                <tr>
+                    <td>@category.CategoryName</td>
+                    <td>@category.ParentCategory</td>
+                    <td>
+                        <a class="btn btn-outline-primary btn-sm" href="/Category/UpdateCategory?id=@category.Id">Edit</a>
+                            <form asp-controller="Category" asp-action="DeleteCategory" asp-route-id="@category.Id" method="post" class="d-inline" onsubmit="return window.confirm('Archive this record? It will be removed from the register.')">
+                                <button type="submit" class="btn btn-outline-danger btn-sm">Archive</button>
+                            </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+        </div>
+
+        <partial name="_Pagination" model="Model" />
+
+}
+else
+{
+    <div class="registry-empty">
+            @if (Context.Request.Query.ContainsKey("sTerm") || Context.Request.Query.ContainsKey("startDate") || Context.Request.Query.ContainsKey("endDate"))
+            {
+                <h2>No matching records</h2><p>Adjust the search or clear the filters.</p>
+                <a class="btn btn-outline-secondary" href="/Category/Index">Clear filters</a>
+            }
+            else
+            {
+                <h2>No records yet</h2><p class="text-secondary">Records will appear here when available.</p>
+            }
+        </div>
+}
+</section>

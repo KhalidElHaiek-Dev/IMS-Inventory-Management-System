@@ -1,0 +1,67 @@
+@model PaginationViewModel
+@{
+    var preserved = ViewContext.HttpContext.Request.Query
+        .Where(item => !string.Equals(item.Key, "page", StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(item.Key, "limit", StringComparison.OrdinalIgnoreCase))
+        .ToDictionary(item => item.Key, item => item.Value.ToString());
+
+    Dictionary<string, string> PageRoute(int page)
+    {
+        var route = new Dictionary<string, string>(preserved)
+        {
+            ["page"] = page.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ["limit"] = Model.Limit.ToString(System.Globalization.CultureInfo.InvariantCulture)
+        };
+        return route;
+    }
+
+    var numberedPages = Model.NumberedPages.ToArray();
+}
+
+<div class="pagination-summary" aria-live="polite">
+    Showing <strong>@Model.FirstRecord–@Model.LastRecord</strong> of <strong>@Model.TotalRecords</strong> records
+</div>
+<div class="pagination-controls">
+    <form method="get" class="page-size-form">
+        @foreach (var item in preserved)
+        {
+            <input type="hidden" name="@item.Key" value="@item.Value" />
+        }
+        <label for="page-size">Records per page</label>
+        <select id="page-size" name="limit" class="form-select">
+            @foreach (var size in PaginationViewModel.AllowedPageSizes)
+            {
+                <option value="@size" selected="@(Model.Limit == size)">@size</option>
+            }
+        </select>
+        <button type="submit" class="btn btn-outline-secondary">Apply</button>
+    </form>
+    @if (Model.TotalPages > 1)
+    {
+        <nav aria-label="Pagination">
+            <ul class="pagination">
+                @if (Model.Page > 1)
+                {
+                    <li class="page-item"><a class="page-link" asp-action="Index" asp-all-route-data="@PageRoute(1)">First</a></li>
+                    <li class="page-item"><a class="page-link" asp-action="Index" asp-all-route-data="@PageRoute(Model.Page - 1)" rel="prev">Previous</a></li>
+                }
+                @for (var index = 0; index < numberedPages.Length; index++)
+                {
+                    var page = numberedPages[index];
+                    if (index > 0 && page - numberedPages[index - 1] > 1)
+                    {
+                        <li class="page-item disabled" aria-hidden="true"><span class="page-link pagination-ellipsis">…</span></li>
+                    }
+                    <li class="page-item @(Model.Page == page ? "active" : null)">
+                        <a class="page-link" asp-action="Index" asp-all-route-data="@PageRoute(page)" aria-current="@(Model.Page == page ? "page" : null)" aria-label="Page @(page)">@(page)</a>
+                    </li>
+                }
+                @if (Model.Page < Model.TotalPages)
+                {
+                    <li class="page-item"><a class="page-link" asp-action="Index" asp-all-route-data="@PageRoute(Model.Page + 1)" rel="next">Next</a></li>
+                    <li class="page-item"><a class="page-link" asp-action="Index" asp-all-route-data="@PageRoute(Model.TotalPages)">Last</a></li>
+                }
+            </ul>
+        </nav>
+    }
+</div>

@@ -1,0 +1,79 @@
+﻿@model InventoryMVC.ViewModels.AddPurchaseViewModel
+@{
+    ViewData["Title"] = "Edit purchase";
+}
+
+<div class="entry-form">
+    <p class="workspace-kicker">Operations</p>
+    <h1>@ViewData["Title"]</h1>
+
+
+    <form method="post">
+        <input type="hidden" asp-for="Id" />
+        <input type="hidden" asp-for="RowVersion" />
+        <div asp-validation-summary="All" class="text-danger"></div>
+        <fieldset class="entry-fields">
+            <legend>Purchase details</legend>
+            <div class="mb-2">
+            <label asp-for="PurchaseDate" class="form-label">Purchase date *</label>
+            <input type="date" asp-for="PurchaseDate" class="form-control" />
+            <span asp-validation-for="PurchaseDate"></span>
+        </div>
+
+        <div class="mb-2">
+            <label asp-for="PurchaseOrderNumber" class="form-label">Purchase order number</label>
+            <input type="text" asp-for="PurchaseOrderNumber" class="form-control" />
+            @* <span asp-validation-for="PurchaseOrderNumber"></span> *@
+        </div>
+
+        <div class="mb-2">
+            <label asp-for="ProductId" class="form-label">Product *</label>
+            <select class="form-control" asp-for="ProductId" asp-items="Model.ProductList">
+                <option value="">Select a product</option>
+            </select>
+            <span asp-validation-for="ProductId"></span>
+        </div>
+
+        <div class="mb-2">
+            <label asp-for="SupplierId" class="form-label">Supplier</label>
+            <select class="form-control" asp-for="SupplierId" asp-items="Model.SupplierList">
+                <option value="">--Select Supplier--</option>
+            </select>
+            @* <span asp-validation-for="ProductId"></span> *@
+        </div>
+
+        <div class="mb-2">
+            <label asp-for="Quantity" class="form-label">Quantity *</label>
+            <input type="number" asp-for="Quantity" class="form-control" step="0.01" min="0" />
+            <span asp-validation-for="Quantity"></span>
+        </div>
+
+        <div class="mb-2">
+            <label asp-for="UnitPrice" class="form-label">Unit price *</label>
+            <input type="number" asp-for="UnitPrice" class="form-control" step="0.01" min="0" />
+            <span asp-validation-for="UnitPrice"></span>
+        </div>
+
+        <div class="mb-2">
+            <label asp-for="InvoiceNumber" class="form-label">Invoice number</label>
+            <input type="text" asp-for="InvoiceNumber" class="form-control" />
+        </div>
+
+        <div class="mb-2">
+            <label asp-for="ReceivedDate" class="form-label">Received date</label>
+            <input type="date" asp-for="ReceivedDate" class="form-control" />
+        </div>
+
+        <div class="mb-2">
+            <label asp-for="Description" class="form-label">Description</label>
+            <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+        </div>
+
+        </fieldset>
+        <p class="workspace-note"><strong>Stock impact</strong> A new purchase adds its quantity to stock. Editing an existing purchase can adjust stock balances.</p>
+        <div class="entry-actions">
+            <button type="submit" class="btn btn-primary">Save</button>
+        <a class="btn btn-outline-secondary" href="/Purchase/Index">Cancel</a>
+        </div>
+    </form>
+</div>

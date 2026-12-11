@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="InventoryMVC.csproj" />
+  <Project Path="../InventoryMVC.IntegrationTests/InventoryMVC.IntegrationTests.csproj" />
+</Solution>

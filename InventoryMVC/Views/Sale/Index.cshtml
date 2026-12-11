@@ -1,0 +1,86 @@
+﻿@model InventoryMVC.ViewModels.SaleDisplayViewModel
+@{
+    ViewData["Title"] = "Sales";
+}
+<section class="registry">
+    <header class="workspace-heading registry-heading">
+        <div>
+            <p class="workspace-kicker">Operations</p>
+            <h1>@ViewData["Title"]</h1>
+        </div>
+        <a href="/Sale/AddSale" class="btn btn-primary">Record sale</a>
+    </header>
+
+        <form method="get" class="d-flex gap-2 mb-2">
+            <input type="hidden" name="limit" value="@Model?.Limit" />
+            <input type="search" name="sTerm" aria-label="Search by product name" placeholder="Search by product name" value="@Model?.STerm" class="form-control" />
+            <div class="date-filter">
+                <label for="sale-from-date">From date</label>
+                <input id="sale-from-date" type="date" name="startDate" value="@Context.Request.Query["startDate"]" />
+            </div>
+            <div class="date-filter">
+                <label for="sale-to-date">To date</label>
+                <input id="sale-to-date" type="date" name="endDate" value="@Context.Request.Query["endDate"]" />
+            </div>
+
+            <div class="filter-actions">
+                <button class="btn btn-primary" type="submit">Search</button>
+                <a class="btn btn-outline-secondary" href="/Sale/Index">Clear</a>
+            </div>
+        </form>
+    @if (Model != null && Model.Sales.Count() > 0)
+    {
+
+
+        <div class="table-responsive" role="region" aria-label="Sale records" tabindex="0">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Selling date</th>
+                    <th>Product</th>
+                    <th class="text-end">Unit price</th>
+                    <th class="text-end">Quantity</th>
+                    <th>Description</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                @foreach (var sale in Model.Sales)
+                {
+                    <tr>
+                        <td>@sale.SellingDate.ToString("dd-MM-yyyy")</td>
+                        <td>@sale.ProductName @if (sale.IsProductArchived) { <span class="badge text-bg-secondary">Archived</span> }</td>
+                        <td class="text-end">@sale.Price</td>
+                        <td class="text-end">@sale.Quantity</td>
+                        <td>@sale.Description</td>
+                        <td>
+                            <a class="btn btn-outline-primary btn-sm" href="/Sale/UpdateSale?id=@sale.Id">Edit</a>
+                            <form asp-controller="Sale" asp-action="DeleteSale" asp-route-id="@sale.Id" method="post" class="d-inline" onsubmit="return window.confirm('Archive this sale? This reverses its stock movement.')">
+                                <button type="submit" class="btn btn-outline-danger btn-sm">Archive</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        </div>
+
+        <partial name="_Pagination" model="Model" />
+
+    }
+    else
+    {
+        <div class="registry-empty">
+            @if (Context.Request.Query.ContainsKey("sTerm") || Context.Request.Query.ContainsKey("startDate") || Context.Request.Query.ContainsKey("endDate"))
+            {
+                <h2>No matching records</h2><p>Adjust the search or clear the filters.</p>
+                <a class="btn btn-outline-secondary" href="/Sale/Index">Clear filters</a>
+            }
+            else
+            {
+                <h2>No records yet</h2><p class="text-secondary">Records will appear here when available.</p>
+            }
+        </div>
+    }
+</section>

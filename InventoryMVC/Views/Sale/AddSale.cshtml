@@ -1,0 +1,68 @@
+﻿@model InventoryMVC.ViewModels.AddSaleViewModel
+@{
+    ViewData["Title"] = "Record sale";
+}
+
+<div class="entry-form">
+    <p class="workspace-kicker">Operations</p>
+    <h1>@ViewData["Title"]</h1>
+
+
+     <form asp-controller="Sale" asp-action="AddSale" method="post">
+
+        <fieldset class="entry-fields">
+            <legend>Sale details</legend>
+            <div class="mb-2">
+            <label asp-for="ProductId" class="form-label">Product *</label>
+            <select class="form-control" asp-for="ProductId" asp-items="Model.ProductList">
+                <option value="">Select a product</option>
+            </select>
+            <span asp-validation-for="ProductId" class="text-danger"></span>
+        </div>
+
+        <div class="mb-2">
+            <label asp-for="SellingDate" class="form-label">Selling date *</label>
+            <input type="date" asp-for="SellingDate" class="form-control" />
+            <span asp-validation-for="SellingDate" class="text-danger"></span>
+        </div>
+
+        <div class="mb-2">
+            <label asp-for="Quantity" class="form-label">Quantity *</label>
+            <input type="number" asp-for="Quantity" class="form-control" />
+            <span asp-validation-for="Quantity" class="text-danger"></span>
+        </div>
+
+        <div class="mb-2">
+            <label asp-for="Price" class="form-label">Unit price *</label>
+            <input type="number" asp-for="Price" class="form-control" step="0.01" />
+            <span asp-validation-for="Price" class="text-danger"></span>
+        </div>
+
+        <div class="mb-2">
+            <label asp-for="Description" class="form-label">Description *</label>
+            <textarea class="form-control" asp-for="Description">
+
+            </textarea>
+            <span asp-validation-for="Description" class="text-danger"></span>
+        </div>
+
+        </fieldset>
+        <p class="workspace-note"><strong>Stock impact</strong> A sale deducts stock. Check the product and quantity before saving.</p>
+        <div class="entry-actions">
+            <button type="submit" class="btn btn-primary">Save</button>
+        <a class="btn btn-outline-secondary" href="/Sale/Index">Cancel</a>
+        </div>
+     </form>
+</div>
+<script>
+    document.getElementById('ProductId').addEventListener('change', async function () {
+        const productId = this.value;
+        if (!productId) return;
+
+        const response = await fetch(`/Sale/GetProductPrice?productId=${productId}`);
+        if (!response.ok) return;
+
+        const data = await response.json();
+        document.getElementById('Price').value = data.price;
+    });
+</script>
