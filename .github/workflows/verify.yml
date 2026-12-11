@@ -51,6 +51,22 @@ jobs:
           done
           echo 'Disposable SQL Server did not become ready.' >&2
           exit 1
+      - name: Verify SQL authentication through the HTTP test host
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set -euo pipefail
+          dotnet test InventoryMVC/InventoryMVC.slnx -c Release --no-build --no-restore \
+            --filter 'FullyQualifiedName=InventoryMVC.IntegrationTests.CatalogHttpTests.StockList_RequiresAdmin' \
+            --logger 'trx;LogFileName=sql-preflight.trx' --results-directory PreflightResults
+          python3 - <<'PY'
+          from xml.etree import ElementTree
+
+          counters = ElementTree.parse('PreflightResults/sql-preflight.trx').find('.//{*}Counters')
+          expected = {'total': 1, 'executed': 1, 'passed': 1, 'failed': 0, 'notExecuted': 0}
+          if counters is None or any(int(counters.attrib[key]) != count for key, count in expected.items()):
+              raise SystemExit('Expected exactly one executed and passing SQL preflight test with zero skips.')
+          PY
       - name: Run all 84 tests
         run: dotnet test InventoryMVC/InventoryMVC.slnx -c Release --no-build --no-restore --logger 'trx;LogFileName=release.trx' --results-directory TestResults
       - name: Require 84 passes and zero skips

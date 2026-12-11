@@ -28,6 +28,9 @@ internal sealed class InventoryHttpFactory(string connectionString, bool useTest
         if (!connection.Database.StartsWith("InventoryMVC_Test_", StringComparison.Ordinal))
             throw new InvalidOperationException("The HTTP host requires a disposable database.");
 
+        // SqlClient hides the password after the connection has been opened.
+        var unopenedConnectionString = connection.ConnectionString;
+
         foreach (var role in Roles.GetAll)
         {
             var normalized = role.ToUpperInvariant();
@@ -35,7 +38,7 @@ internal sealed class InventoryHttpFactory(string connectionString, bool useTest
                 context.Roles.Add(new IdentityRole(role) { NormalizedName = normalized });
         }
         await context.SaveChangesAsync();
-        return new InventoryHttpFactory(connection.ConnectionString, useTestIdentity, loginPermitLimit,
+        return new InventoryHttpFactory(unopenedConnectionString, useTestIdentity, loginPermitLimit,
             securityStampValidationInterval);
     }
 
