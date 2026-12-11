@@ -1,4 +1,6 @@
-# InventoryMVC
+# Midnight Command Inventory
+
+[![Verify InventoryMVC](https://github.com/KhalidElHaiek-Dev/midnight-command-inventory/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/KhalidElHaiek-Dev/midnight-command-inventory/actions/workflows/verify.yml)
 
 An ASP.NET Core MVC inventory app backed by SQL Server and EF Core. It handles
 products, categories, suppliers, purchases, sales, and stock, with ASP.NET Core
@@ -12,6 +14,16 @@ and transaction registers keep every field available on phones, with horizontal
 scrolling for wide tables. [Mobile dashboard](docs/screenshots/dashboard-mobile.png)
 and [purchase register](docs/screenshots/purchases.png) show the same workspace
 with fictional data.
+
+## Architecture
+
+MVC controllers handle inventory requests and render Razor views. ASP.NET Core
+Identity manages accounts, roles, and authentication cookies. EF Core maps the
+catalog and transaction records to SQL Server, which enforces stock constraints
+and stores concurrency tokens. The xUnit suite exercises the HTTP pipeline,
+database migrations, and stock transactions against disposable SQL Server
+databases. Hosted CI runs a one-test SQL authentication preflight before the
+full 84-test gate.
 
 ## Demo walkthrough
 
@@ -41,13 +53,14 @@ database password for the job and removes the container during cleanup.
 
 ## Local development
 
-Requirements: a currently serviced .NET 10 SDK and ASP.NET Core runtime
+Requirements: PowerShell 7 for the commands below, a currently serviced .NET 10 SDK and ASP.NET Core runtime
 (10.0.405 SDK / 10.0.16 runtime or later), SQL Server, and EF Core CLI tooling
 compatible with the project's EF Core version. Keep the deployment host on the
 latest .NET 10 patch; updating the SDK alone does not update a
 framework-dependent host runtime.
 
 ```powershell
+dotnet tool install dotnet-ef --version 10.0.16 --tool-path ./.review-tools
 dotnet restore .\InventoryMVC\InventoryMVC.csproj
 dotnet build .\InventoryMVC\InventoryMVC.csproj --no-restore
 ```
@@ -66,7 +79,9 @@ The design-time factory uses an offline placeholder. Pass the disposable or
 development database explicitly when applying migrations:
 
 ```powershell
-dotnet ef database update --project .\InventoryMVC\InventoryMVC.csproj --connection $provisioningConnection
+$provisioningConnection = Read-Host 'Connection string for the dedicated development database' -MaskInput
+& ./.review-tools/dotnet-ef database update --project ./InventoryMVC/InventoryMVC.csproj --connection $provisioningConnection
+Remove-Variable provisioningConnection
 ```
 
 After confirming the target, run the following with a provisioning identity in
@@ -91,7 +106,26 @@ that run only. The initializer requires Development and an empty user table.
 Clear all three overrides afterward. Keep connection values and passwords out
 of commits, shell history, and logs.
 
-Use the HTTPS launch profile for sign-in. The Identity application cookie is
+In PowerShell, set the following process-scoped overrides for the first launch.
+Use an administrator email and password you control.
+
+```powershell
+dotnet dev-certs https --trust
+$env:ConnectionStrings__DefaultConnection = Read-Host 'Development runtime connection string' -MaskInput
+$env:AdminBootstrap__Email = Read-Host 'Initial administrator email'
+$env:AdminBootstrap__Password = Read-Host 'Initial administrator password' -MaskInput
+$env:AdminBootstrap__Enabled = 'true'
+try {
+    dotnet run --project ./InventoryMVC/InventoryMVC.csproj --launch-profile https
+} finally {
+    Remove-Item Env:AdminBootstrap__Enabled, Env:AdminBootstrap__Email, Env:AdminBootstrap__Password
+    Remove-Item Env:ConnectionStrings__DefaultConnection
+}
+```
+
+Open https://localhost:7239 and sign in. For later launches, configure the
+runtime connection through User Secrets or the process environment and leave
+bootstrap disabled. The Identity application cookie is
 Secure, HttpOnly, and SameSite=Lax. The confirmation page does not publish
 tokens. Confirmation and password recovery delivery require a configured email
 sender. No external sender is included in this setup.
@@ -107,7 +141,9 @@ administrator provisions accounts and assigns one of the existing `Admin`,
 creates a confirmed account with a random initial password and shows a
 time-limited Identity password-reset link once. Transfer that bearer link to the
 intended user through a secure out-of-band channel and only over HTTPS. Issuing
-another recovery link invalidates existing sessions and older reset links.
+another recovery link rotates the security stamp. Older reset links are rejected
+and existing sessions are rejected when Identity next validates their security
+stamp. A session can remain usable until that validation occurs.
 Configure an email sender and redesign delivery before enabling public recovery;
 none is required for this portfolio deployment.
 
@@ -122,6 +158,15 @@ seconds and can be tuned with `LoginRateLimit:PermitLimit` and
 `LoginRateLimit:WindowSeconds`. This intentionally assumes one application
 instance; use a shared limiter at the reverse proxy or gateway before scaling
 out. Users behind the same NAT can share a quota.
+
+## Limitations
+
+This portfolio application requires SQL Server and an administrator-managed
+account. It has no public registration, email delivery, or distributed rate
+limiting. The integration suite covers selected HTTP flows, stock integrity,
+and migrations. It has limited automated browser and responsive-layout coverage.
+
+See [third-party notices](THIRD-PARTY-NOTICES.md) for licenses and attribution.
 
 ## Purchase integrity rollout
 
