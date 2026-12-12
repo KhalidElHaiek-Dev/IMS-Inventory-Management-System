@@ -1,6 +1,6 @@
-# Inventory Management System
+# IMS — Inventory Management System
 
-[![Verify Inventory Management System](https://github.com/KhalidElHaiek-Dev/inventory-management-system/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/KhalidElHaiek-Dev/inventory-management-system/actions/workflows/verify.yml)
+[![Verify IMS](https://github.com/KhalidElHaiek-Dev/IMS-Inventory-Management-System/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/KhalidElHaiek-Dev/IMS-Inventory-Management-System/actions/workflows/verify.yml)
 
 An ASP.NET Core MVC inventory app backed by SQL Server and EF Core. It handles
 products, categories, suppliers, purchases, sales, and stock, with ASP.NET Core

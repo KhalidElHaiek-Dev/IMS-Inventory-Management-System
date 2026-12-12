@@ -2,7 +2,7 @@
 
 ## InventoryMvc upstream
 
-Inventory Management System is based in part on [rd003/InventoryMvc](https://github.com/rd003/InventoryMvc). The upstream project provides the inventory application baseline. This repository adds transactional stock controls, concurrency and retry safeguards, account administration, and SQL Server integration tests.
+IMS — Inventory Management System is based in part on [rd003/InventoryMvc](https://github.com/rd003/InventoryMvc). The upstream project provides the inventory application baseline. This repository adds transactional stock controls, concurrency and retry safeguards, account administration, and SQL Server integration tests.
 
 The upstream [LICENSE.txt](https://github.com/rd003/InventoryMvc/blob/master/LICENSE.txt) is reproduced below. Its copyright line contains placeholders in the upstream file and is preserved as published.
 

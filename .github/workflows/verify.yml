@@ -1,4 +1,4 @@
-name: Verify Inventory Management System
+name: Verify IMS
 
 on:
   push:
